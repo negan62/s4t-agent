@@ -1,0 +1,91 @@
+# Our changes to the public Stack4Things deployment. stack.py merges this file with
+# upstream/docker-compose.yml. Paths are relative to deploy/upstream.
+
+x-board: &board
+  image: docker.io/mdslab/lrod:compose
+  restart: unless-stopped
+  privileged: true
+  networks: [s4t]
+  stdin_open: true
+  tty: true
+  entrypoint: ["/bin/sh", "/board-start.sh"]
+  command: []
+
+services:
+  # The original installs openssl from Debian 10, which is no longer supported.
+  # The conductor image already contains openssl.
+  ca_service:
+    image: docker.io/mdslab/iotronic-conductor:latest
+    command: !override
+      - |
+        set -e
+        mkdir -p /etc/ssl/iotronic && cd /etc/ssl/iotronic
+        if [ ! -f crossbar.pem ]; then
+          openssl genrsa -out iotronic_CA.key 2048
+          openssl req -x509 -new -nodes -key iotronic_CA.key -sha256 -days 3650 -subj "/C=IT/O=iotronic" -out iotronic_CA.pem
+          openssl genrsa -out crossbar.key 2048
+          openssl req -new -key crossbar.key -subj "/C=IT/O=iotronic/CN=crossbar" -out crossbar.csr
+          openssl x509 -req -in crossbar.csr -CA iotronic_CA.pem -CAkey iotronic_CA.key -CAcreateserial -out crossbar.pem -days 3650 -sha256
+          chmod 644 iotronic_CA.key iotronic_CA.pem crossbar.key crossbar.pem
+        fi
+        exec tail -f /dev/null
+
+  # Only Keystone, the IoTronic API and the dashboard are reachable, and only from this computer.
+  crossbar:
+    ports: !reset []
+  iotronic-wstun:
+    ports: !reset []
+  iotronic-db:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  keystone:
+    ports: !override ["127.0.0.1:5000:5000"]
+    volumes: !override ["keystone_data:/var/lib/keystone", "keystone_logs:/var/log/keystone"]
+  iotronic-conductor:
+    hostname: iotronic-conductor
+    ports: !override ["127.0.0.1:8812:8812"]
+  iotronic-ui:
+    ports: !override ["127.0.0.1:8000:80"]
+
+  # IoTronic remembers these by host name. Docker gives each new container a random one, so
+  # without a fixed name the boards look for the old agent after a restart and never connect.
+  iotronic-wagent:
+    hostname: iotronic-wagent
+
+  # Replaced by the four boards below. Its image name upstream is also incomplete.
+  lightning-rod:
+    image: docker.io/mdslab/lrod:compose
+    profiles: ["unused"]
+
+  board-a1:
+    <<: *board
+    container_name: board-a1
+    environment: {BOARD_CODE: lab-board-a1}
+    volumes: ["../board-start.sh:/board-start.sh:ro", "a1_data:/var/lib/iotronic", "a1_settings:/etc/iotronic"]
+  board-a2:
+    <<: *board
+    container_name: board-a2
+    environment: {BOARD_CODE: lab-board-a2}
+    volumes: ["../board-start.sh:/board-start.sh:ro", "a2_data:/var/lib/iotronic", "a2_settings:/etc/iotronic"]
+  board-b1:
+    <<: *board
+    container_name: board-b1
+    environment: {BOARD_CODE: lab-board-b1}
+    volumes: ["../board-start.sh:/board-start.sh:ro", "b1_data:/var/lib/iotronic", "b1_settings:/etc/iotronic"]
+  board-b2:
+    <<: *board
+    container_name: board-b2
+    environment: {BOARD_CODE: lab-board-b2}
+    volumes: ["../board-start.sh:/board-start.sh:ro", "b2_data:/var/lib/iotronic", "b2_settings:/etc/iotronic"]
+
+volumes:
+  keystone_logs:
+  a1_data:
+  a1_settings:
+  a2_data:
+  a2_settings:
+  b1_data:
+  b1_settings:
+  b2_data:
+  b2_settings:
