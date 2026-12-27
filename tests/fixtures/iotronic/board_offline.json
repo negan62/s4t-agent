@@ -1,0 +1,22 @@
+{
+  "about": "Call a board that is known to be offline",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a2/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error_message": "{\"faultcode\": \"Client\", \"faultstring\": \"Board 79378732-efc0-5c7c-a72b-a8ddb26b46cc is not connected.\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0,
+  "history": []
+}

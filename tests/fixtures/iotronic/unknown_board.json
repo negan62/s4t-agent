@@ -1,0 +1,21 @@
+{
+  "about": "A board that does not exist",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/nowhere/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error_message": "{\"faultcode\": \"Client\", \"faultstring\": \"Board nowhere could not be found.\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

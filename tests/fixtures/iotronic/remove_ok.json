@@ -1,0 +1,48 @@
+{
+  "about": "Remove a plugin that runs",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/boards/board-a1/plugins/heartbeat",
+    "body": null
+  },
+  "response": {
+    "status": 204,
+    "body": ""
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "e09f4f89-41af-58b2-8645-b48b1483aac2",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "87ebdd00-1682-5a4f-acd4-424ec00e31f7",
+        "type": 0,
+        "action": "PluginRemove",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/e09f4f89-41af-58b2-8645-b48b1483aac2",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/e09f4f89-41af-58b2-8645-b48b1483aac2",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "e09f4f89-41af-58b2-8645-b48b1483aac2",
+          "result": "SUCCESS",
+          "message": "PluginRemove result: 9654538a-9916-57dc-8ea5-806086d7a378 removed!"
+        }
+      ]
+    }
+  ]
+}

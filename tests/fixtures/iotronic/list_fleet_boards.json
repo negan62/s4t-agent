@@ -1,0 +1,16 @@
+{
+  "about": "The boards of one fleet",
+  "request": {
+    "method": "GET",
+    "path": "/v1/fleets/fleet-a/boards",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "boards": []
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

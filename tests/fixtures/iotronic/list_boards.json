@@ -1,0 +1,157 @@
+{
+  "about": "All boards of the project, all online",
+  "request": {
+    "method": "GET",
+    "path": "/v1/boards",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "boards": [
+        {
+          "uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "code": "lab-board-a1",
+          "status": "online",
+          "name": "board-a1",
+          "type": "virtual",
+          "agent": "iotronic-wagent",
+          "wstun_ip": "crossbar",
+          "session": "1000000000000001",
+          "fleet": "a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+          "lr_version": "0.4.17",
+          "connectivity": {
+            "iface": "eth0",
+            "local_ip": "192.0.2.10",
+            "mac": "02:00:00:00:00:01"
+          },
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/boards/9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/boards/9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+              "rel": "bookmark"
+            }
+          ],
+          "location": [
+            {
+              "longitude": "15.55",
+              "latitude": "38.19",
+              "altitude": "0",
+              "updated_at": null
+            }
+          ]
+        },
+        {
+          "uuid": "79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+          "code": "lab-board-a2",
+          "status": "online",
+          "name": "board-a2",
+          "type": "virtual",
+          "agent": "iotronic-wagent",
+          "wstun_ip": "crossbar",
+          "session": "1000000000000001",
+          "fleet": "a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+          "lr_version": "0.4.17",
+          "connectivity": {
+            "iface": "eth0",
+            "local_ip": "192.0.2.10",
+            "mac": "02:00:00:00:00:01"
+          },
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/boards/79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/boards/79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+              "rel": "bookmark"
+            }
+          ],
+          "location": [
+            {
+              "longitude": "15.55",
+              "latitude": "38.19",
+              "altitude": "0",
+              "updated_at": null
+            }
+          ]
+        },
+        {
+          "uuid": "d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+          "code": "lab-board-b1",
+          "status": "online",
+          "name": "board-b1",
+          "type": "virtual",
+          "agent": "iotronic-wagent",
+          "wstun_ip": "crossbar",
+          "session": "1000000000000001",
+          "fleet": "2a002532-dc7c-5e7e-b3e7-7fa30d421027",
+          "lr_version": "0.4.17",
+          "connectivity": {
+            "iface": "eth0",
+            "local_ip": "192.0.2.10",
+            "mac": "02:00:00:00:00:01"
+          },
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/boards/d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/boards/d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+              "rel": "bookmark"
+            }
+          ],
+          "location": [
+            {
+              "longitude": "15.55",
+              "latitude": "38.19",
+              "altitude": "0",
+              "updated_at": null
+            }
+          ]
+        },
+        {
+          "uuid": "f070c6fb-61fe-540a-b8ae-b8a30d5fcd6d",
+          "code": "lab-board-b2",
+          "status": "online",
+          "name": "board-b2",
+          "type": "virtual",
+          "agent": "iotronic-wagent",
+          "wstun_ip": "crossbar",
+          "session": "1000000000000001",
+          "fleet": "2a002532-dc7c-5e7e-b3e7-7fa30d421027",
+          "lr_version": "0.4.17",
+          "connectivity": {
+            "iface": "eth0",
+            "local_ip": "192.0.2.10",
+            "mac": "02:00:00:00:00:01"
+          },
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/boards/f070c6fb-61fe-540a-b8ae-b8a30d5fcd6d",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/boards/f070c6fb-61fe-540a-b8ae-b8a30d5fcd6d",
+              "rel": "bookmark"
+            }
+          ],
+          "location": [
+            {
+              "longitude": "15.55",
+              "latitude": "38.19",
+              "altitude": "0",
+              "updated_at": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

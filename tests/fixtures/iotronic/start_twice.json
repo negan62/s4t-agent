@@ -1,0 +1,53 @@
+{
+  "about": "Start it again",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/heartbeat",
+    "body": {
+      "action": "PluginStart",
+      "parameters": {}
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\":\"Server\",\"faultstring\":\"Error in the execution of PluginStart on 9747a9b2-fcac-5835-a576-9e6c9b8b93ca: ALREADY STARTED!\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "54ff7860-d605-5f4f-8a30-f28f6fa6a4d9",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "204a0250-2e42-5efc-936e-0ae6fb03ad21",
+        "type": 0,
+        "action": "PluginStart",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/54ff7860-d605-5f4f-8a30-f28f6fa6a4d9",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/54ff7860-d605-5f4f-8a30-f28f6fa6a4d9",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "54ff7860-d605-5f4f-8a30-f28f6fa6a4d9",
+          "result": "ERROR",
+          "message": "ALREADY STARTED!"
+        }
+      ]
+    }
+  ]
+}

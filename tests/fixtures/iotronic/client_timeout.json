@@ -1,0 +1,85 @@
+{
+  "about": "The client gives up after 2 s, the plugin needs 6 s",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/slow-echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "late",
+        "seconds": 6
+      }
+    }
+  },
+  "response": null,
+  "client_error": "TimeoutError",
+  "seconds": 2.0,
+  "history": [
+    {
+      "request": {
+        "uuid": "13c23336-5877-5be8-8888-e6e9a80a1fbc",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "7b44473c-07f9-5483-96a8-4b9d10b80262",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/13c23336-5877-5be8-8888-e6e9a80a1fbc",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/13c23336-5877-5be8-8888-e6e9a80a1fbc",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "13c23336-5877-5be8-8888-e6e9a80a1fbc",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ],
+  "history_later": [
+    {
+      "request": {
+        "uuid": "13c23336-5877-5be8-8888-e6e9a80a1fbc",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "7b44473c-07f9-5483-96a8-4b9d10b80262",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/13c23336-5877-5be8-8888-e6e9a80a1fbc",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/13c23336-5877-5be8-8888-e6e9a80a1fbc",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "13c23336-5877-5be8-8888-e6e9a80a1fbc",
+          "result": "SUCCESS",
+          "message": "ECHO: late"
+        }
+      ]
+    }
+  ]
+}

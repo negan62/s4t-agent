@@ -10,6 +10,9 @@ uv run python deploy/stack.py down    # stop, and keep the data
 uv run python deploy/stack.py reset   # stop, and delete this lab's data
 ```
 
+To record how the API answers, including failures, run `uv run python deploy/record_api.py`. It stops
+and freezes boards for a moment, takes about a minute, and rewrites `tests/fixtures/iotronic`.
+
 You need Docker running, about 10 GB of free disk space and at least 4 GB of memory for Docker.
 
 - Dashboard: http://localhost:8000/horizon (admin / s4t)

@@ -1,0 +1,21 @@
+{
+  "about": "A board of someone else",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-foreign/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\": \"Server\", \"faultstring\": \"catching classes that do not inherit from BaseException is not allowed\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

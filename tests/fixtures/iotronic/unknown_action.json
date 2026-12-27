@@ -1,0 +1,22 @@
+{
+  "about": "An action that does not exist",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/echo",
+    "body": {
+      "action": "Dance",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error_message": "{\"faultcode\":\"Client\",\"faultstring\":\"Invalid Action Dance for the plugin.\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": []
+}

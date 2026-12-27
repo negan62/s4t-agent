@@ -1,0 +1,91 @@
+{
+  "about": "The board looks online but does not react",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-b1/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\":\"Server\",\"faultstring\":\"catching classes that do not inherit from BaseException is not allowed\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 17.4,
+  "history": [
+    {
+      "request": {
+        "uuid": "261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+        "destination_uuid": "d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "afc7e6ce-98bb-5a9f-b916-8f4668ff90de",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+          "request_uuid": "261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ],
+  "history_later": [
+    {
+      "request": {
+        "uuid": "261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+        "destination_uuid": "d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "afc7e6ce-98bb-5a9f-b916-8f4668ff90de",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "d8c01ec9-4e29-56b9-bbf5-0569aa4e2a3b",
+          "request_uuid": "261e463a-f720-5fe2-ac0b-3b0bf4f2fdbb",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ],
+  "seconds_until_offline": 18.0,
+  "board_ran_the_call": true
+}

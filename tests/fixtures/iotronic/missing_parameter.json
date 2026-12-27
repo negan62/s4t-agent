@@ -1,0 +1,20 @@
+{
+  "about": "Leave out a parameter",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {}
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error_message": "{\"faultcode\": \"Client\", \"faultstring\": \"Parameters are different from the valid ones\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0,
+  "history": []
+}

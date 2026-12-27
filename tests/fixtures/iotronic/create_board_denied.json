@@ -1,0 +1,26 @@
+{
+  "about": "Create a board without the role",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards",
+    "body": {
+      "name": "extra",
+      "code": "extra",
+      "location": [
+        {
+          "latitude": "0",
+          "longitude": "0",
+          "altitude": "0"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error_message": "{\"faultcode\": \"Client\", \"faultstring\": \"Access was denied to the following resource: iot:board:create\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

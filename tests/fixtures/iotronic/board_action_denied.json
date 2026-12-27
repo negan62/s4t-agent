@@ -1,0 +1,19 @@
+{
+  "about": "Ping a board without being admin",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/action",
+    "body": {
+      "action": "DevicePing",
+      "parameters": {}
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error_message": "{\"faultcode\": \"Client\", \"faultstring\": \"Access was denied to the following resource: iot:board_action:post\", \"debuginfo\": null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

@@ -1,0 +1,53 @@
+{
+  "about": "Call a plugin",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": "ECHO: hello"
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "14e882b4-7552-59fe-97f5-bba579702acc",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "947a9b5f-f84e-51d9-93d0-4887c3ce5eff",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/14e882b4-7552-59fe-97f5-bba579702acc",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/14e882b4-7552-59fe-97f5-bba579702acc",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "14e882b4-7552-59fe-97f5-bba579702acc",
+          "result": "SUCCESS",
+          "message": "ECHO: hello"
+        }
+      ]
+    }
+  ]
+}

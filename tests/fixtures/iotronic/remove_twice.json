@@ -1,0 +1,17 @@
+{
+  "about": "Remove it again",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/boards/board-a1/plugins/heartbeat",
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error_message": "{\"faultcode\":\"Client\",\"faultstring\":\"InjectionPlugin could not be found.\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0,
+  "history": []
+}

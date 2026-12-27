@@ -1,0 +1,68 @@
+{
+  "about": "The plugins this user may use",
+  "request": {
+    "method": "GET",
+    "path": "/v1/plugins",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "plugins": [
+        {
+          "uuid": "f99e4a17-036e-538d-a84c-fccb8e54bb84",
+          "name": "echo",
+          "public": false,
+          "owner": "aeb92139-5ae3-5b08-89b6-1861c30d19c4",
+          "callable": true,
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/plugins/f99e4a17-036e-538d-a84c-fccb8e54bb84",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/plugins/f99e4a17-036e-538d-a84c-fccb8e54bb84",
+              "rel": "bookmark"
+            }
+          ]
+        },
+        {
+          "uuid": "1e0782c0-8d52-5501-a481-7386ddc11a53",
+          "name": "slow-echo",
+          "public": false,
+          "owner": "aeb92139-5ae3-5b08-89b6-1861c30d19c4",
+          "callable": true,
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/plugins/1e0782c0-8d52-5501-a481-7386ddc11a53",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/plugins/1e0782c0-8d52-5501-a481-7386ddc11a53",
+              "rel": "bookmark"
+            }
+          ]
+        },
+        {
+          "uuid": "9654538a-9916-57dc-8ea5-806086d7a378",
+          "name": "heartbeat",
+          "public": false,
+          "owner": "aeb92139-5ae3-5b08-89b6-1861c30d19c4",
+          "callable": false,
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/plugins/9654538a-9916-57dc-8ea5-806086d7a378",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/plugins/9654538a-9916-57dc-8ea5-806086d7a378",
+              "rel": "bookmark"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

@@ -1,0 +1,55 @@
+{
+  "about": "Call a plugin that is not on the board",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\":\"Server\",\"faultstring\":\"Error in the execution of PluginCall on 9747a9b2-fcac-5835-a576-9e6c9b8b93ca: PluginCall - ERROR - plugin (f99e4a17-036e-538d-a84c-fccb8e54bb84) - 'f99e4a17-036e-538d-a84c-fccb8e54bb84'\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "0fabbf69-d127-5b74-8fc6-ee585f12965c",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "b00fdfdb-1f7e-5943-8990-974a2f9285bd",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/0fabbf69-d127-5b74-8fc6-ee585f12965c",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/0fabbf69-d127-5b74-8fc6-ee585f12965c",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "0fabbf69-d127-5b74-8fc6-ee585f12965c",
+          "result": "ERROR",
+          "message": "PluginCall - ERROR - plugin (f99e4a17-036e-538d-a84c-fccb8e54bb84) - 'f99e4a17-036e-538d-a84c-fccb8e54bb84'"
+        }
+      ]
+    }
+  ]
+}

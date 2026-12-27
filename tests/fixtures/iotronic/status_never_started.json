@@ -1,0 +1,51 @@
+{
+  "about": "Status before the first start",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/heartbeat",
+    "body": {
+      "action": "PluginStatus",
+      "parameters": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": "DEAD"
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "da8b6515-234f-5b68-b440-297116ce2fd3",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "6b168438-5d2b-57e3-a9d9-111688e34680",
+        "type": 0,
+        "action": "PluginStatus",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/da8b6515-234f-5b68-b440-297116ce2fd3",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/da8b6515-234f-5b68-b440-297116ce2fd3",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "da8b6515-234f-5b68-b440-297116ce2fd3",
+          "result": "SUCCESS",
+          "message": "DEAD"
+        }
+      ]
+    }
+  ]
+}

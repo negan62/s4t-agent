@@ -1,0 +1,55 @@
+{
+  "about": "Restart a plugin meant for PluginCall",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a1/plugins/echo",
+    "body": {
+      "action": "PluginReboot",
+      "parameters": {
+        "message": "hello"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\":\"Server\",\"faultstring\":\"catching classes that do not inherit from BaseException is not allowed\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "45259a06-796f-55f7-85d1-4bafc695958b",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "dd0a6dbf-87ec-577e-820c-bee27f0bf23f",
+        "type": 0,
+        "action": "PluginReboot",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/45259a06-796f-55f7-85d1-4bafc695958b",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/45259a06-796f-55f7-85d1-4bafc695958b",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "45259a06-796f-55f7-85d1-4bafc695958b",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ]
+}

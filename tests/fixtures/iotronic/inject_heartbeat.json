@@ -1,0 +1,51 @@
+{
+  "about": "Put heartbeat on a board",
+  "request": {
+    "method": "PUT",
+    "path": "/v1/boards/board-a1/plugins",
+    "body": {
+      "plugin": "heartbeat",
+      "onboot": false
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": "PluginInject result: INJECTED"
+  },
+  "client_error": null,
+  "seconds": 0.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "f23f50c3-2974-5ee3-be27-b12256d62627",
+        "destination_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "COMPLETED",
+        "project": "44804024-f43c-586b-a898-f60208abb19f",
+        "type": 0,
+        "action": "PluginInject",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/f23f50c3-2974-5ee3-be27-b12256d62627",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/f23f50c3-2974-5ee3-be27-b12256d62627",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      },
+      "results": [
+        {
+          "board_uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "request_uuid": "f23f50c3-2974-5ee3-be27-b12256d62627",
+          "result": "SUCCESS",
+          "message": "PluginInject result: INJECTED"
+        }
+      ]
+    }
+  ]
+}

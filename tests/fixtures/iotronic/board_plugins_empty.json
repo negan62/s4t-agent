@@ -1,0 +1,16 @@
+{
+  "about": "A board without plugins",
+  "request": {
+    "method": "GET",
+    "path": "/v1/boards/board-a1/plugins",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "injections": []
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

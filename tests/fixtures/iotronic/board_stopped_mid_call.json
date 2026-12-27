@@ -1,0 +1,90 @@
+{
+  "about": "The board stops while the plugin runs",
+  "request": {
+    "method": "POST",
+    "path": "/v1/boards/board-a2/plugins/slow-echo",
+    "body": {
+      "action": "PluginCall",
+      "parameters": {
+        "message": "lost",
+        "seconds": 60
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "body": {
+      "error_message": "{\"faultcode\":\"Server\",\"faultstring\":\"catching classes that do not inherit from BaseException is not allowed\",\"debuginfo\":null}"
+    }
+  },
+  "client_error": null,
+  "seconds": 5.1,
+  "history": [
+    {
+      "request": {
+        "uuid": "70673eff-675c-5a50-8542-dd7106c4aaea",
+        "destination_uuid": "79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "12f818bc-3394-5ac3-86c3-3e79043209eb",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/70673eff-675c-5a50-8542-dd7106c4aaea",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/70673eff-675c-5a50-8542-dd7106c4aaea",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+          "request_uuid": "70673eff-675c-5a50-8542-dd7106c4aaea",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ],
+  "history_later": [
+    {
+      "request": {
+        "uuid": "70673eff-675c-5a50-8542-dd7106c4aaea",
+        "destination_uuid": "79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+        "main_request_uuid": null,
+        "pending_requests": 0,
+        "status": "PENDING",
+        "project": "12f818bc-3394-5ac3-86c3-3e79043209eb",
+        "type": 0,
+        "action": "PluginCall",
+        "links": [
+          {
+            "href": "http://127.0.0.1:8812/v1/requests/70673eff-675c-5a50-8542-dd7106c4aaea",
+            "rel": "self"
+          },
+          {
+            "href": "http://127.0.0.1:8812/requests/70673eff-675c-5a50-8542-dd7106c4aaea",
+            "rel": "bookmark"
+          }
+        ],
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "updated_at": null
+      },
+      "results": [
+        {
+          "board_uuid": "79378732-efc0-5c7c-a72b-a8ddb26b46cc",
+          "request_uuid": "70673eff-675c-5a50-8542-dd7106c4aaea",
+          "result": "RUNNING",
+          "message": ""
+        }
+      ]
+    }
+  ]
+}

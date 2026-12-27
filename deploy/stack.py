@@ -41,17 +41,12 @@ BOARDS = {
 
 PING = {"action": "DevicePing", "parameters": {}}
 
-ECHO = """
-from iotronic_lightningrod.modules.plugins import Plugin
-
-
-class Worker(Plugin.Plugin):
-    def __init__(self, uuid, name, q_result=None, params=None):
-        super(Worker, self).__init__(uuid, name, q_result, params)
-
-    def run(self):
-        self.q_result.put("ECHO: " + str(self.params["message"]))
-"""
+# Name: (file in plugins/, returns a result when called, parameters with their defaults)
+PLUGINS: dict[str, tuple[str, bool, dict[str, Any]]] = {
+    "echo": ("echo.py", True, {"message": "hi"}),
+    "slow-echo": ("slow_echo.py", True, {"message": "hi", "seconds": 1}),
+    "heartbeat": ("heartbeat.py", False, {}),
+}
 
 
 def compose(*args: str) -> None:
@@ -72,12 +67,14 @@ def fetch_upstream() -> None:
     subprocess.run([*git, "checkout", "--quiet", UPSTREAM_COMMIT], check=True)
 
 
-def http(method: str, url: str, token: str = "", body: Any = None) -> tuple[int, Any, Any]:
+def http(
+    method: str, url: str, token: str = "", body: Any = None, timeout: float = 130
+) -> tuple[int, Any, Any]:
     headers = {"Content-Type": "application/json", "X-Auth-Token": token}
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=130) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             status, text, reply = response.status, response.read().decode(), response.headers
     except urllib.error.HTTPError as error:
         status, text, reply = error.code, error.read().decode(), error.headers
@@ -143,9 +140,17 @@ def seed() -> None:
                 }
                 must("POST", f"{IOTRONIC}/boards", agent, board)
         plugins = must("GET", f"{IOTRONIC}/plugins", agent)["plugins"]
-        if "echo" not in {plugin["name"] for plugin in plugins}:
-            echo = {"name": "echo", "code": ECHO, "callable": True, "public": False}
-            must("POST", f"{IOTRONIC}/plugins", agent, echo | {"parameters": {"message": "hi"}})
+        uploaded = {plugin["name"] for plugin in plugins}
+        for name, (file, callable_, parameters) in PLUGINS.items():
+            if name not in uploaded:
+                plugin = {
+                    "name": name,
+                    "code": (HERE.parent / "plugins" / file).read_text(encoding="utf-8"),
+                    "callable": callable_,
+                    "public": False,
+                    "parameters": parameters,
+                }
+                must("POST", f"{IOTRONIC}/plugins", agent, plugin)
     finally:
         # The agent must not keep the right to create boards.
         must("DELETE", f"{grants}/{roles[SETUP_ROLE]}", admin)

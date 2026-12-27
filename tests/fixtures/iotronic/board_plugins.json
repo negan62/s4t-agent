@@ -1,0 +1,38 @@
+{
+  "about": "A board with plugins",
+  "request": {
+    "method": "GET",
+    "path": "/v1/boards/board-a1/plugins",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "injections": [
+        {
+          "plugin": "f99e4a17-036e-538d-a84c-fccb8e54bb84",
+          "status": "updated",
+          "onboot": false,
+          "created_at": "2026-01-01T00:00:00+00:00",
+          "updated_at": "2026-01-01T00:00:00+00:00"
+        },
+        {
+          "plugin": "1e0782c0-8d52-5501-a481-7386ddc11a53",
+          "status": "injected",
+          "onboot": false,
+          "created_at": "2026-01-01T00:00:00+00:00",
+          "updated_at": null
+        },
+        {
+          "plugin": "9654538a-9916-57dc-8ea5-806086d7a378",
+          "status": "injected",
+          "onboot": false,
+          "created_at": "2026-01-01T00:00:00+00:00",
+          "updated_at": null
+        }
+      ]
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

@@ -1,0 +1,51 @@
+{
+  "about": "All fleets",
+  "request": {
+    "method": "GET",
+    "path": "/v1/fleets",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "fleets": [
+        {
+          "uuid": "a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+          "name": "fleet-a",
+          "project": "93afc305-1c65-5b47-a679-420b031c2069",
+          "description": null,
+          "extra": {},
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/fleets/a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/fleets/a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+              "rel": "bookmark"
+            }
+          ]
+        },
+        {
+          "uuid": "2a002532-dc7c-5e7e-b3e7-7fa30d421027",
+          "name": "fleet-b",
+          "project": "93afc305-1c65-5b47-a679-420b031c2069",
+          "description": null,
+          "extra": {},
+          "links": [
+            {
+              "href": "http://127.0.0.1:8812/v1/fleets/2a002532-dc7c-5e7e-b3e7-7fa30d421027",
+              "rel": "self"
+            },
+            {
+              "href": "http://127.0.0.1:8812/fleets/2a002532-dc7c-5e7e-b3e7-7fa30d421027",
+              "rel": "bookmark"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}
