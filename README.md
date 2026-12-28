@@ -3,7 +3,16 @@
 An AI agent that operates [Stack4Things](https://github.com/MDSLab) IoT boards from
 plain-language goals, with human approval for every change.
 
-Status: early development. Only the project setup exists so far.
+Status: early development. The IoTronic client works. The agent itself comes later.
+
+## Try it
+
+Start the [local lab](deploy/README.md), copy `.env.example` to `.env`, and run:
+
+```bash
+uv run s4t boards list
+uv run s4t fleets list
+```
 
 ## Development
 
@@ -13,4 +22,5 @@ You need Git and [uv](https://docs.astral.sh/uv/). uv downloads Python 3.12 if y
 uv sync
 uv run s4t --version
 uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
+uv run pytest -m integration  # needs the running lab
 ```

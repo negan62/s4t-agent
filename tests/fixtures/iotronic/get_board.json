@@ -1,0 +1,93 @@
+{
+  "about": "One board, with its owner",
+  "request": {
+    "method": "GET",
+    "path": "/v1/boards/board-a1",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+      "code": "lab-board-a1",
+      "status": "online",
+      "name": "board-a1",
+      "type": "virtual",
+      "agent": "iotronic-wagent",
+      "wstun_ip": "crossbar",
+      "owner": "930cd0aa-603a-5989-89c1-d9e10c6786e4",
+      "session": "1000000000000001",
+      "project": "a5e8577d-819a-581c-97dc-0bb348697a97",
+      "fleet": "a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+      "mobile": false,
+      "lr_version": "0.4.17",
+      "connectivity": {
+        "iface": "eth0",
+        "local_ip": "192.0.2.10",
+        "mac": "02:00:00:00:00:01"
+      },
+      "links": [
+        {
+          "href": "http://127.0.0.1:8812/v1/boards/9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "rel": "self"
+        },
+        {
+          "href": "http://127.0.0.1:8812/boards/9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+          "rel": "bookmark"
+        }
+      ],
+      "location": [
+        {
+          "longitude": "15.55",
+          "latitude": "38.19",
+          "altitude": "0",
+          "updated_at": null
+        }
+      ],
+      "extra": {},
+      "config": {
+        "iotronic": {
+          "extra": {},
+          "board": {
+            "id": 1,
+            "uuid": "9747a9b2-fcac-5835-a576-9e6c9b8b93ca",
+            "code": "lab-board-a1",
+            "status": "registered",
+            "name": "board-a1",
+            "type": "virtual",
+            "agent": "iotronic-wagent",
+            "owner": "930cd0aa-603a-5989-89c1-d9e10c6786e4",
+            "project": "a5e8577d-819a-581c-97dc-0bb348697a97",
+            "fleet": "a8988b1e-006a-5bc4-aecb-d0c9e5288530",
+            "lr_version": null,
+            "connectivity": {},
+            "mobile": false,
+            "extra": {},
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "updated_at": null,
+            "location": {
+              "longitude": "15.55",
+              "latitude": "38.19",
+              "altitude": "0",
+              "updated_at": "2026-01-01T00:00:00+00:00"
+            }
+          },
+          "wamp": {
+            "registration-agent": {
+              "url": "wss://crossbar:8181/",
+              "realm": "s4t"
+            },
+            "main-agent": {
+              "url": "wss://crossbar:8181/",
+              "realm": "s4t"
+            }
+          }
+        }
+      },
+      "created_at": "2026-01-01T00:00:00+00:00",
+      "updated_at": "2026-01-01T00:00:00+00:00"
+    }
+  },
+  "client_error": null,
+  "seconds": 0.0
+}

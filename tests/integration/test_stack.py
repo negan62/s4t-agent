@@ -1,6 +1,79 @@
+"""Against the running lab. Start it with deploy/stack.py up, and copy .env.example to .env."""
+
+import asyncio
+
 import pytest
 
+from s4t_agent.config import Settings
+from s4t_agent.iotronic import IotronicClient
+from s4t_agent.iotronic.errors import (
+    BoardExecutionError,
+    InvalidRequest,
+    NotAllowed,
+    NotFound,
+    OutcomeUnknown,
+)
+from s4t_agent.iotronic.models import PluginState
 
-@pytest.mark.integration
-def test_stack_is_reachable() -> None:
-    pytest.skip("Written in step 2, when Stack4Things runs locally.")
+pytestmark = pytest.mark.integration
+BOARD = "board-a1"
+
+
+async def test_reads() -> None:
+    async with IotronicClient(Settings()) as client:
+        assert len(await client.list_boards()) == 4
+        boards = await client.list_fleet_boards("fleet-b")
+        assert {board.name for board in boards} == {"board-b1", "board-b2"}
+        with pytest.raises(NotFound):
+            await client.get_board("nowhere")
+
+
+async def test_the_life_of_a_plugin() -> None:
+    async with IotronicClient(Settings()) as client:
+        await client.inject_plugin(BOARD, "heartbeat")
+        await client.stop_plugin(BOARD, "heartbeat")
+        assert (await client.start_plugin(BOARD, "heartbeat")).text == "STARTED"
+        assert await client.plugin_status(BOARD, "heartbeat") is PluginState.ALIVE
+        with pytest.raises(BoardExecutionError):
+            await client.start_plugin(BOARD, "heartbeat")
+        assert (await client.restart_plugin(BOARD, "heartbeat")).text == "REBOOTED"
+        assert not (await client.stop_plugin(BOARD, "heartbeat")).warning
+        assert (await client.stop_plugin(BOARD, "heartbeat")).warning
+        assert await client.plugin_status(BOARD, "heartbeat") is PluginState.DEAD
+        await client.remove_plugin(BOARD, "heartbeat")
+        with pytest.raises(NotFound):
+            await client.remove_plugin(BOARD, "heartbeat")
+
+
+async def test_calls() -> None:
+    async with IotronicClient(Settings()) as client:
+        await client.inject_plugin(BOARD, "echo")
+        result = await client.call_plugin(BOARD, "echo", {"message": "ciao"})
+        assert result.text == "ECHO: ciao"
+        with pytest.raises(InvalidRequest):
+            await client.call_plugin(BOARD, "echo")
+
+
+async def test_a_board_of_someone_else() -> None:
+    async with IotronicClient(Settings()) as client:
+        try:
+            await client.get_board("board-foreign")
+        except NotFound:
+            pytest.skip("Run deploy/record_api.py once. It creates this board.")
+        with pytest.raises(NotAllowed):
+            await client.call_plugin("board-foreign", "echo", {"message": "ciao"})
+
+
+async def test_a_call_that_we_gave_up_on_still_runs() -> None:
+    impatient = Settings().model_copy(update={"board_timeout": 2.0})
+    async with IotronicClient(impatient) as client:
+        await client.inject_plugin(BOARD, "slow-echo")
+        before = {call.uuid for call in await client.list_calls()}
+        with pytest.raises(OutcomeUnknown):
+            await client.call_plugin(BOARD, "slow-echo", {"message": "late", "seconds": 4})
+        [call] = [call for call in await client.list_calls() if call.uuid not in before]
+        assert call.status == "PENDING"
+        await asyncio.sleep(4)
+        assert (await client.get_call(call.uuid)).status == "COMPLETED"
+        [result] = await client.get_call_results(call.uuid)
+        assert result.message == "ECHO: late"

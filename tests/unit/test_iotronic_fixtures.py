@@ -4,18 +4,11 @@ If one of these tests fails after a new recording, IoTronic behaves differently:
 """
 
 import json
-from pathlib import Path
-from typing import Any
 
 import pytest
+from fake_api import FIXTURES, load
 
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "iotronic"
 UNCLEAR = "catching classes that do not inherit from BaseException is not allowed"
-
-
-def load(name: str) -> dict[str, Any]:
-    fixture: dict[str, Any] = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
-    return fixture
 
 
 @pytest.mark.parametrize(

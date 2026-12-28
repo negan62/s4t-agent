@@ -195,6 +195,14 @@ def normal(rec: Recorder) -> None:
     rec.call("list_fleet_boards", "The boards of one fleet", "GET", "fleets/fleet-a/boards")
     fleet = next(f["uuid"] for f in rec.get("fleets")["fleets"] if f["name"] == "fleet-a")
     rec.call("list_fleet_boards_by_id", "The same, by fleet ID", "GET", f"fleets/{fleet}/boards")
+    rec.call(
+        "list_fleet_boards_first_page",
+        "One board per page. The next link has lost the fleet",
+        "GET",
+        f"fleets/{fleet}/boards?limit=1",
+    )
+    rec.call("get_board", "One board, with its owner", "GET", "boards/board-a1")
+    rec.call("get_board_not_owner", "A board of someone else", "GET", f"boards/{FOREIGN}")
     rec.call("list_plugins", "The plugins this user may use", "GET", "plugins")
     rec.call("board_plugins_empty", "A board without plugins", "GET", plugins)
     rec.act(
