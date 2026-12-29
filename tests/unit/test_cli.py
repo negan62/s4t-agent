@@ -1,5 +1,7 @@
+import json
 from pathlib import Path
 
+import httpx
 import pytest
 from fake_api import FakeApi, recorded
 
@@ -60,3 +62,32 @@ def test_missing_settings_are_named_without_values(monkeypatch: pytest.MonkeyPat
     message = str(stopped.value.code)
     assert "OS_PASSWORD" in message
     assert "not-a-secret-url" not in message
+
+
+def test_fleet_run_shows_a_partial_result(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = FakeApi(
+        recorded("list_fleets"),
+        recorded("list_fleet_boards_by_id"),
+        httpx.Response(200, json={"requests": []}),
+        httpx.Response(200, json="21 degrees\n\x1b[2J"),
+        recorded("board_offline"),
+    )
+    use(api, monkeypatch)
+    with pytest.raises(SystemExit) as stopped:
+        main(["fleets", "run", "fleet-a", "call", "echo", "message=ciao", "times=2"])
+    assert stopped.value.code == 1
+    out = capsys.readouterr().out
+    assert "partial. 1 of 2 boards succeeded" in out
+    assert "Offline, nothing sent: board-a" in out
+    assert "\x1b" not in out
+    body = json.loads(api.requests[-1].content)
+    assert body["parameters"] == {"message": "ciao", "times": 2}
+
+
+@pytest.mark.parametrize("extra", ["message", "=x", "--board-seconds=0", "--total-seconds=nan"])
+def test_fleet_run_refuses_bad_input(extra: str) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["fleets", "run", "fleet-a", "call", "echo", extra])
+    assert stopped.value.code == 2

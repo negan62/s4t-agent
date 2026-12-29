@@ -1,7 +1,7 @@
 """Keystone and IoTronic, played from the recordings in tests/fixtures/iotronic."""
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Coroutine, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,7 @@ def recorded(name: str) -> httpx.Response:
 
 OWN_BOARD = load("get_board")["response"]["body"]
 BOARD_IDS = {b["name"]: b["uuid"] for b in load("list_boards")["response"]["body"]["boards"]}
+BOARD_NAMES = {board_id: name for name, board_id in BOARD_IDS.items()}
 
 
 class FakeApi:
@@ -54,6 +55,7 @@ class FakeApi:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         name = path.removeprefix("/v1/boards/")
+        name = BOARD_NAMES.get(name, name)  # both work, as in IoTronic
         if path == "/v3/auth/tokens":
             self.logins += 1
             answer = self.login_answer(self.logins)
@@ -71,8 +73,12 @@ class FakeApi:
     async def wait(self, seconds: float) -> None:
         self.waits.append(seconds)
 
-    def client(self) -> IotronicClient:
-        return IotronicClient(settings(), transport=httpx.MockTransport(self), sleep=self.wait)
+    def client(
+        self,
+        handler: Callable[[httpx.Request], Coroutine[None, None, httpx.Response]] | None = None,
+    ) -> IotronicClient:
+        transport = httpx.MockTransport(handler or self)
+        return IotronicClient(settings(), transport=transport, sleep=self.wait)
 
 
 def settings() -> Settings:

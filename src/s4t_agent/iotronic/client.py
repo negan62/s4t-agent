@@ -25,6 +25,7 @@ from s4t_agent.iotronic.errors import (
     ServiceUnavailable,
 )
 from s4t_agent.iotronic.models import (
+    Action,
     Board,
     CallRecord,
     CallResult,
@@ -33,6 +34,7 @@ from s4t_agent.iotronic.models import (
     Plugin,
     PluginResult,
     PluginState,
+    SendMark,
 )
 
 NEVER_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
@@ -101,9 +103,21 @@ class IotronicClient:
         path = f"boards/{_segment(board)}/plugins"
         return await self._list(path, "injections", InstalledPlugin)
 
-    async def list_calls(self) -> list[CallRecord]:
-        """List the call history, without times. Use get_call for the times."""
-        return await self._list("requests", "requests", CallRecord)
+    async def list_calls(self, after: str | None = None) -> list[CallRecord]:
+        """List the call history, oldest first, without times. Use get_call for the times.
+
+        With `after`, list only the calls that IoTronic recorded after that one.
+        """
+        params = {"marker": after} if after else None
+        return await self._list("requests", "requests", CallRecord, params)
+
+    async def newest_call(self) -> CallRecord | None:
+        params = {"sort_dir": "desc", "limit": "1"}
+        reply = await self._read("requests", params=params)
+        page = reply.get("requests") if isinstance(reply, dict) else None
+        if not isinstance(page, list):
+            raise ServiceUnavailable("IoTronic's answer has no call history")
+        return _parse(CallRecord, page[0]) if page else None
 
     async def get_call(self, call_id: str) -> CallRecord:
         return _parse(CallRecord, await self._read(f"requests/{_segment(call_id)}"))
@@ -124,41 +138,55 @@ class IotronicClient:
 
     # Writes
 
-    async def inject_plugin(self, board: str, plugin: str, *, onboot: bool = False) -> PluginResult:
-        body = {"plugin": plugin, "onboot": onboot}
-        return await self._write("PluginInject", board, plugin, "PUT", "", body)
+    async def inject_plugin(self, board: str, plugin: str) -> PluginResult:
+        return await self.execute(Action.INJECT, board, plugin)
 
     async def remove_plugin(self, board: str, plugin: str) -> PluginResult:
-        path = f"/{_segment(plugin)}"
-        return await self._write("PluginRemove", board, plugin, "DELETE", path, None)
+        return await self.execute(Action.REMOVE, board, plugin)
 
     async def call_plugin(
         self, board: str, plugin: str, parameters: Mapping[str, Any] | None = None
     ) -> PluginResult:
         """Run a plugin that returns a result, and wait for it."""
-        return await self._act("PluginCall", board, plugin, parameters)
+        return await self.execute(Action.CALL, board, plugin, parameters)
 
     async def start_plugin(
         self, board: str, plugin: str, parameters: Mapping[str, Any] | None = None
     ) -> PluginResult:
-        return await self._act("PluginStart", board, plugin, parameters)
+        return await self.execute(Action.START, board, plugin, parameters)
 
     async def stop_plugin(self, board: str, plugin: str) -> PluginResult:
-        return await self._act("PluginStop", board, plugin, None)
+        return await self.execute(Action.STOP, board, plugin)
 
     async def restart_plugin(
         self, board: str, plugin: str, parameters: Mapping[str, Any] | None = None
     ) -> PluginResult:
         """Restart a long-running plugin. It also starts a stopped one."""
-        return await self._act("PluginReboot", board, plugin, parameters)
+        return await self.execute(Action.RESTART, board, plugin, parameters)
+
+    async def execute(
+        self,
+        action: Action,
+        board: str,
+        plugin: str,
+        parameters: Mapping[str, Any] | None = None,
+        *,
+        mark: SendMark | None = None,
+    ) -> PluginResult:
+        """Do any of the writes above. Pass a mark if you may cancel it."""
+        mark = mark or SendMark()
+        path = f"/{_segment(plugin)}"
+        match action:
+            case Action.INJECT:
+                body = {"plugin": plugin, "onboot": False}
+                return await self._write(action, board, plugin, "PUT", "", body, mark)
+            case Action.REMOVE:
+                return await self._write(action, board, plugin, "DELETE", path, None, mark)
+            case _:
+                body = {"action": action.value, "parameters": dict(parameters or {})}
+                return await self._write(action, board, plugin, "POST", path, body, mark)
 
     # How it works
-
-    async def _act(
-        self, action: str, board: str, plugin: str, parameters: Mapping[str, Any] | None
-    ) -> PluginResult:
-        body = {"action": action, "parameters": dict(parameters or {})}
-        return await self._write(action, board, plugin, "POST", f"/{_segment(plugin)}", body)
 
     async def _own_board(self, board: str) -> Board:
         """IoTronic answers an unclear 500 for a board of someone else, so check it before."""
@@ -169,17 +197,19 @@ class IotronicClient:
 
     async def _write(
         self,
-        action: str,
+        action: Action,
         board: str,
         plugin: str,
         method: str,
         path: str,
         body: dict[str, Any] | None,
+        mark: SendMark,
     ) -> PluginResult:
         """Send a write once. There is no loop here on purpose."""
         found = await self._own_board(board)
         session = await self._keystone.session()
         what = f"{action} of {plugin} on {found.name}"
+        mark.sent = True  # set early: better to doubt too often than too rarely
         try:
             response = await self._http.request(
                 method,
@@ -189,6 +219,7 @@ class IotronicClient:
                 timeout=self._board_timeout,
             )
         except NEVER_SENT as error:
+            mark.sent = False
             raise ServiceUnavailable(
                 f"{what} was not sent: {type(error).__name__}. No connection to IoTronic."
             ) from error
@@ -255,10 +286,11 @@ class IotronicClient:
             attempt += 1
         raise ServiceUnavailable(f"IoTronic did not answer {method} {path}: {problem}")
 
-    async def _list[T: BaseModel](self, path: str, key: str, model: type[T]) -> list[T]:
+    async def _list[T: BaseModel](
+        self, path: str, key: str, model: type[T], params: dict[str, str] | None = None
+    ) -> list[T]:
         """Read all pages."""
         items: list[T] = []
-        params: dict[str, str] | None = None
         while True:
             reply = await self._read(path, params=params)
             page = reply.get(key) if isinstance(reply, dict) else None

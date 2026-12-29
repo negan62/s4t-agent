@@ -3,7 +3,7 @@
 An AI agent that operates [Stack4Things](https://github.com/MDSLab) IoT boards from
 plain-language goals, with human approval for every change.
 
-Status: early development. The IoTronic client works. The agent itself comes later.
+Status: early development. The IoTronic client and fleet operations work. The agent itself comes later.
 
 ## Try it
 
@@ -12,7 +12,12 @@ Start the [local lab](deploy/README.md), copy `.env.example` to `.env`, and run:
 ```bash
 uv run s4t boards list
 uv run s4t fleets list
+uv run s4t fleets run fleet-a inject echo
+uv run s4t fleets run fleet-a call echo message=ciao
 ```
+
+Every board gets one result: succeeded, failed, offline, unknown or not_attempted. "Unknown" means
+that the board may have run the operation, so it is never repeated automatically.
 
 ## Development
 

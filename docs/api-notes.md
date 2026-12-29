@@ -61,4 +61,5 @@ the boards of all fleets. Keep the path and send only the `marker`.
 - **`PENDING` is not an answer.** The history still showed it after a board had died mid-call.
   It never proves success or failure.
 - **The answer to a call has no request ID.** Read the history before and after a call to find the new
-  entry. The list shows no times, but `GET /v1/requests/{id}` has `created_at` and `updated_at`.
+  entry: `GET /v1/requests?marker={newest ID before}` lists only what came later. The list shows no
+  times, but `GET /v1/requests/{id}` has `created_at` and `updated_at`.

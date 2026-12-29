@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from s4t_agent.config import Settings
+from s4t_agent.fleet import FleetStatus, Limits, Outcome, run_plugin_action
 from s4t_agent.iotronic import IotronicClient
 from s4t_agent.iotronic.errors import (
     BoardExecutionError,
@@ -13,7 +14,7 @@ from s4t_agent.iotronic.errors import (
     NotFound,
     OutcomeUnknown,
 )
-from s4t_agent.iotronic.models import PluginState
+from s4t_agent.iotronic.models import Action, PluginState
 
 pytestmark = pytest.mark.integration
 BOARD = "board-a1"
@@ -77,3 +78,18 @@ async def test_a_call_that_we_gave_up_on_still_runs() -> None:
         assert (await client.get_call(call.uuid)).status == "COMPLETED"
         [result] = await client.get_call_results(call.uuid)
         assert result.message == "ECHO: late"
+
+
+async def test_a_fleet_call_and_its_follow_up() -> None:
+    async with IotronicClient(Settings()) as client:
+        boards = await client.list_fleet_boards("fleet-b")
+        injected = await run_plugin_action(client, boards, Action.INJECT, "slow-echo")
+        assert injected.status is FleetStatus.COMPLETE
+        call = {"message": "late", "seconds": 4}
+        limits = Limits(board_seconds=2)
+        for wait, outcome in ((0, Outcome.UNKNOWN), (10, Outcome.SUCCEEDED)):
+            result = await run_plugin_action(
+                client, boards, Action.CALL, "slow-echo", call, limits, follow_up_seconds=wait
+            )
+            assert [one.outcome for one in result.results] == [outcome, outcome]
+            await asyncio.sleep(3)

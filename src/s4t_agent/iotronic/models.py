@@ -1,5 +1,6 @@
 """The parts of IoTronic's answers that we use. Unknown fields are ignored."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
@@ -41,6 +42,24 @@ class InstalledPlugin(Record):
     onboot: bool
 
 
+class Action(StrEnum):
+    """The writes, with IoTronic's names for them."""
+
+    INJECT = "PluginInject"
+    REMOVE = "PluginRemove"
+    CALL = "PluginCall"
+    START = "PluginStart"
+    STOP = "PluginStop"
+    RESTART = "PluginReboot"
+
+
+@dataclass
+class SendMark:
+    """Tells a caller that cancels a write whether the write was already on its way."""
+
+    sent: bool = False
+
+
 class PluginState(StrEnum):
     ALIVE = "ALIVE"
     DEAD = "DEAD"
@@ -51,7 +70,7 @@ class PluginResult(Record):
 
     board_id: str
     plugin: str
-    action: str
+    action: Action
     text: str
     warning: bool = False  # IoTronic answered 200, but the board added a warning
 
