@@ -1,6 +1,7 @@
 """Against the running lab. Start it with deploy/stack.py up, and copy .env.example to .env."""
 
 import asyncio
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +16,9 @@ from s4t_agent.iotronic.errors import (
     OutcomeUnknown,
 )
 from s4t_agent.iotronic.models import Action, PluginState
+from s4t_agent.policy import AuditLog, Gate, OperationStore, Policy
+from s4t_agent.policy.approval import ApprovalDesk
+from s4t_agent.tools import Toolbox
 
 pytestmark = pytest.mark.integration
 BOARD = "board-a1"
@@ -93,3 +97,25 @@ async def test_a_fleet_call_and_its_follow_up() -> None:
             )
             assert [one.outcome for one in result.results] == [outcome, outcome]
             await asyncio.sleep(3)
+
+
+async def test_a_tool_call_needs_a_human(tmp_path: Path) -> None:
+    store, audit = OperationStore(tmp_path), AuditLog(tmp_path)
+    async with IotronicClient(Settings()) as client:
+        gate = Gate(client, Policy.load(Path("policy.toml")), store, audit, requested_by="test")
+        tools, desk = Toolbox(client, gate), ApprovalDesk(store, audit, human="tester")
+
+        async def do(name: str, **wanted: object) -> str:
+            proposed = await tools.run(name, {"fleet": "fleet-a", **wanted})
+            asked = {"operation_id": proposed.data["operation_id"]}
+            assert (await tools.run("run_approved_operation", asked)).error == "Refused"
+            desk.approve(desk.plan_to_decide(asked["operation_id"]))
+            done = await tools.run("run_approved_operation", asked)
+            assert (await tools.run("run_approved_operation", asked)).error == "Refused"
+            return str(done.data["status"])
+
+        assert await do("inject_plugin", plugin="heartbeat") == "complete"
+        assert await do("restart_plugin", plugin="heartbeat") == "complete"
+        asked = {"board": BOARD, "plugin": "heartbeat"}
+        assert (await tools.run("get_plugin_status", asked)).data == {"state": "ALIVE"}
+        assert await do("remove_plugin", plugin="heartbeat") == "complete"

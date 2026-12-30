@@ -1,7 +1,8 @@
-"""Command line entry point."""
+"""Command line entry point. It is the only place where an operation can be approved."""
 
 import argparse
 import asyncio
+import getpass
 import json
 import sys
 from collections.abc import Sequence
@@ -11,10 +12,13 @@ from typing import Any
 from pydantic import ValidationError
 
 from s4t_agent.config import Settings
-from s4t_agent.fleet import FleetResult, FleetStatus, Limits, run_plugin_action
+from s4t_agent.fleet import FleetResult, FleetStatus
 from s4t_agent.iotronic import IotronicClient
 from s4t_agent.iotronic.errors import IotronicError
 from s4t_agent.iotronic.models import Action
+from s4t_agent.policy import AuditLog, Gate, OperationStore, Plan, Policy, Refused
+from s4t_agent.policy.approval import ApprovalDesk
+from s4t_agent.policy.gate import utc_now
 
 ACTIONS = {action.name.lower(): action for action in Action}
 
@@ -22,7 +26,7 @@ ACTIONS = {action.name.lower(): action for action in Action}
 def main(argv: Sequence[str] | None = None) -> None:
     parser = _parser()
     options = parser.parse_args(argv)
-    if options.topic is None:
+    if options.command is None:
         parser.print_help()
         return
     try:
@@ -32,40 +36,46 @@ def main(argv: Sequence[str] | None = None) -> None:
         names = ", ".join(str(problem["loc"][0]) for problem in error.errors())
         sys.exit(f"Missing or invalid settings: {names}. Copy .env.example to .env first.")
     try:
-        if options.action == "run":
-            result = asyncio.run(_run(settings, options))
-            print(f"{_table(_result_rows(result))}\n\n{result.summary()}")
-            sys.exit(0 if result.status is FleetStatus.COMPLETE else 1)
-        rows = asyncio.run(_boards(settings) if options.topic == "boards" else _fleets(settings))
-    except IotronicError as error:
+        options.command(settings, options)
+    except (IotronicError, Refused) as error:
         sys.exit(f"{type(error).__name__}: {error}")
     except KeyboardInterrupt:
-        sys.exit("Interrupted. If a plugin operation was running, its results are unknown.")
-    print(_table(rows))
+        sys.exit("Interrupted. If an operation was running, its results are unknown.")
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="s4t", description="Operate Stack4Things boards.")
     parser.add_argument("--version", action="version", version=f"s4t {version('s4t-agent')}")
-    topics = parser.add_subparsers(dest="topic")
-    boards = topics.add_parser("boards", help="work with boards")
-    boards.add_subparsers(dest="action", required=True).add_parser("list", help="list the boards")
-    fleets = topics.add_parser("fleets", help="work with fleets")
-    actions = fleets.add_subparsers(dest="action", required=True)
-    actions.add_parser("list", help="list the fleets")
-    run = actions.add_parser("run", help="run a plugin action on every board of a fleet")
-    run.add_argument("fleet")
-    run.add_argument("plugin_action", choices=ACTIONS)
-    run.add_argument("plugin")
-    run.add_argument(
-        "parameters", nargs="*", type=_parameter, metavar="name=value", help="plugin parameters"
+    parser.set_defaults(command=None)
+    topics = parser.add_subparsers()
+
+    boards = topics.add_parser("boards", help="work with boards").add_subparsers(required=True)
+    boards.add_parser("list", help="list the boards").set_defaults(command=_list_boards)
+
+    fleets = topics.add_parser("fleets", help="work with fleets").add_subparsers(required=True)
+    fleets.add_parser("list", help="list the fleets").set_defaults(command=_list_fleets)
+    for name, text, command in (
+        ("run", "ask for your approval, then act on every board of a fleet", _fleet_run),
+        ("propose", "only propose it, and approve it later", _fleet_propose),
+    ):
+        fleet = fleets.add_parser(name, help=text)
+        fleet.set_defaults(command=command)
+        fleet.add_argument("fleet")
+        fleet.add_argument("plugin_action", choices=ACTIONS)
+        fleet.add_argument("plugin")
+        fleet.add_argument("parameters", nargs="*", type=_parameter, metavar="name=value")
+
+    topics.add_parser("operations", help="list proposed operations").set_defaults(
+        command=_list_operations
     )
-    run.add_argument(
-        "--board-seconds", type=_seconds, default=Limits.board_seconds, help="limit for one board"
-    )
-    run.add_argument(
-        "--total-seconds", type=_seconds, default=Limits.total_seconds, help="limit for the fleet"
-    )
+    for name, text, command in (
+        ("approve", "look at an operation and approve it", _approve),
+        ("reject", "reject an operation", _reject),
+        ("run", "run an approved operation", _run_approved),
+    ):
+        one = topics.add_parser(name, help=text)
+        one.set_defaults(command=command)
+        one.add_argument("operation_id")
     return parser
 
 
@@ -79,42 +89,97 @@ def _parameter(text: str) -> tuple[str, Any]:
         return name, value
 
 
-def _seconds(text: str) -> float:
-    seconds = float(text)
-    if not 0 < seconds < 86400:
-        raise argparse.ArgumentTypeError("must be between 0 and 86400")
-    return seconds
+# Reads
 
 
-async def _boards(settings: Settings) -> list[tuple[str, ...]]:
-    async with IotronicClient(settings) as client:
-        fleets = {fleet.uuid: fleet.name for fleet in await client.list_fleets()}
-        boards = await client.list_boards()
-    rows = [(b.name, b.status, fleets.get(b.fleet or "", "-"), b.uuid) for b in boards]
-    return [("NAME", "STATUS", "FLEET", "ID"), *sorted(rows)]
+def _list_boards(settings: Settings, _: argparse.Namespace) -> None:
+    async def read() -> list[tuple[str, ...]]:
+        async with IotronicClient(settings) as client:
+            fleets = {fleet.uuid: fleet.name for fleet in await client.list_fleets()}
+            boards = await client.list_boards()
+        return sorted((b.name, b.status, fleets.get(b.fleet or "", "-"), b.uuid) for b in boards)
+
+    print(_table([("NAME", "STATUS", "FLEET", "ID"), *asyncio.run(read())]))
 
 
-async def _fleets(settings: Settings) -> list[tuple[str, ...]]:
-    async with IotronicClient(settings) as client:
-        fleets = await client.list_fleets()
-    return [("NAME", "ID"), *sorted((fleet.name, fleet.uuid) for fleet in fleets)]
+def _list_fleets(settings: Settings, _: argparse.Namespace) -> None:
+    async def read() -> list[tuple[str, ...]]:
+        async with IotronicClient(settings) as client:
+            return sorted((fleet.name, fleet.uuid) for fleet in await client.list_fleets())
+
+    print(_table([("NAME", "ID"), *asyncio.run(read())]))
 
 
-async def _run(settings: Settings, options: argparse.Namespace) -> FleetResult:
-    limits = Limits(board_seconds=options.board_seconds, total_seconds=options.total_seconds)
-    async with IotronicClient(settings) as client:
-        boards = await client.list_fleet_boards(options.fleet)
-        return await run_plugin_action(
-            client,
-            boards,
-            ACTIONS[options.plugin_action],
-            options.plugin,
-            dict(options.parameters),
-            limits,
+def _list_operations(settings: Settings, _: argparse.Namespace) -> None:
+    now = utc_now()
+    rows = [
+        (
+            one.plan.id,
+            "expired" if one.expired(now) else one.state.value,
+            f"{one.plan.expires_at.astimezone():%Y-%m-%d %H:%M}",
+            one.plan.requested_by,
+            f"{one.plan.action} of {one.plan.plugin}",
+            ", ".join(board.name for board in one.plan.boards),
         )
+        for one in OperationStore(settings.state_folder).list()
+    ]
+    print(_table([("ID", "STATE", "EXPIRES", "ASKED BY", "OPERATION", "BOARDS"), *rows]))
 
 
-def _result_rows(result: FleetResult) -> list[tuple[str, ...]]:
+# Writes
+
+
+def _fleet_run(settings: Settings, options: argparse.Namespace) -> None:
+    _need_terminal()
+    plan = asyncio.run(_propose(settings, options))
+    if _ask_human(settings, plan.id):
+        _run(settings, plan.id)
+
+
+def _fleet_propose(settings: Settings, options: argparse.Namespace) -> None:
+    plan = asyncio.run(_propose(settings, options))
+    print(f"{_plan_text(plan)}\n\nTo approve it: uv run s4t approve {plan.id}")
+
+
+def _approve(settings: Settings, options: argparse.Namespace) -> None:
+    if _ask_human(settings, options.operation_id):
+        print(f"Approved. To run it: uv run s4t run {options.operation_id}")
+
+
+def _reject(settings: Settings, options: argparse.Namespace) -> None:
+    desk = _desk(settings)
+    desk.reject(desk.plan_to_decide(options.operation_id))
+    print("Rejected.")
+
+
+def _run_approved(settings: Settings, options: argparse.Namespace) -> None:
+    _run(settings, options.operation_id)
+
+
+def _need_terminal() -> None:
+    if not sys.stdin.isatty():
+        raise Refused("Only a human at a terminal can approve an operation")
+
+
+def _ask_human(settings: Settings, operation_id: str) -> bool:
+    _need_terminal()
+    desk = _desk(settings)
+    plan = desk.plan_to_decide(operation_id)
+    print(_plan_text(plan))
+    if input("\nType yes to approve, anything else to reject: ").strip().lower() != "yes":
+        desk.reject(plan)
+        print("Rejected. Nothing was sent.")
+        return False
+    desk.approve(plan)
+    return True
+
+
+def _run(settings: Settings, operation_id: str) -> None:
+    async def run() -> FleetResult:
+        async with IotronicClient(settings) as client:
+            return await _gate(settings, client).run(operation_id)
+
+    result = asyncio.run(run())
     rows = [
         (
             r.board,
@@ -124,12 +189,61 @@ def _result_rows(result: FleetResult) -> list[tuple[str, ...]]:
         )
         for r in result.results
     ]
-    return [("BOARD", "RESULT", "SECONDS", "DETAILS"), *rows]
+    print(f"{_table([('BOARD', 'RESULT', 'SECONDS', 'DETAILS'), *rows])}\n\n{result.summary()}")
+    sys.exit(0 if result.status is FleetStatus.COMPLETE else 1)
+
+
+async def _propose(settings: Settings, options: argparse.Namespace) -> Plan:
+    async with IotronicClient(settings) as client:
+        return await _gate(settings, client).propose(
+            ACTIONS[options.plugin_action],
+            options.plugin,
+            fleet=options.fleet,
+            parameters=dict(options.parameters),
+        )
+
+
+def _gate(settings: Settings, client: IotronicClient) -> Gate:
+    return Gate(
+        client,
+        Policy.load(settings.policy_file),
+        OperationStore(settings.state_folder),
+        AuditLog(settings.state_folder),
+        requested_by=f"cli:{getpass.getuser()}",
+    )
+
+
+def _desk(settings: Settings) -> ApprovalDesk:
+    folder = settings.state_folder
+    return ApprovalDesk(OperationStore(folder), AuditLog(folder), human=getpass.getuser())
+
+
+# Texts
+
+
+def _plan_text(plan: Plan) -> str:
+    lines = [
+        ("Operation", plan.id),
+        ("Action", plan.action.value),
+        ("Plugin", plan.plugin),
+        ("Parameters", json.dumps(plan.parameters, ensure_ascii=False)),
+        *(("Board", f"{board.name} ({board.fleet}, {board.id})") for board in plan.boards),
+        ("Asked by", plan.requested_by),
+        ("Expires", f"{plan.expires_at.astimezone():%Y-%m-%d %H:%M}"),
+    ]
+    text = "\n".join(f"{name + ':':12}{_clean(value)}" for name, value in lines)
+    if plan.destructive:
+        return f"WARNING: this removes the plugin from the boards, even if it is running.\n{text}"
+    return text
+
+
+def _clean(text: str) -> str:
+    """Boards and models write some texts. Control characters could fake what you see."""
+    return "".join(letter if letter.isprintable() else " " for letter in text)
 
 
 def _table(rows: list[tuple[str, ...]]) -> str:
-    # Boards write some of these texts. Control characters could change the terminal.
-    clean = [["".join(c if c.isprintable() else " " for c in cell) for cell in row] for row in rows]
+    clean = [[_clean(cell) for cell in row] for row in rows]
     widths = [max(map(len, column)) for column in zip(*clean, strict=True)]
     lines = ("  ".join(map(str.ljust, row, widths)).rstrip() for row in clean)
     return "\n".join(lines)

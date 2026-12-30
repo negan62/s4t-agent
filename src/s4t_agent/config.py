@@ -1,5 +1,7 @@
 """Settings, read from environment variables or the .env file."""
 
+from pathlib import Path
+
 from pydantic import AnyHttpUrl, Field, PositiveFloat, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,6 +14,10 @@ class Settings(BaseSettings):
     username: str = Field(validation_alias="OS_USERNAME", min_length=1)
     password: SecretStr = Field(validation_alias="OS_PASSWORD", min_length=1)
     project_name: str = Field(validation_alias="OS_PROJECT_NAME", min_length=1)
+
+    policy_file: Path = Field(Path("policy.toml"), validation_alias="S4T_POLICY_FILE")
+    # The approvals and the audit log
+    state_folder: Path = Field(Path(".s4t"), validation_alias="S4T_STATE_FOLDER")
 
     connect_timeout: PositiveFloat = Field(5, validation_alias="S4T_CONNECT_TIMEOUT")
     read_timeout: PositiveFloat = Field(30, validation_alias="S4T_READ_TIMEOUT")

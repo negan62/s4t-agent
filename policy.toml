@@ -1,0 +1,12 @@
+# What the agent may ask for. A human must still approve every change.
+# Everything that is not listed here is refused.
+
+allowed_plugins = ["echo", "slow-echo", "heartbeat"]
+allowed_fleets = ["fleet-a", "fleet-b"]
+max_boards = 4          # per operation
+approval_minutes = 15   # then an operation expires, approved or not
+
+[limits]
+concurrency = 10        # boards at the same time
+board_seconds = 130     # IoTronic itself waits up to 120 seconds for a board
+total_seconds = 300

@@ -4,9 +4,11 @@ from pathlib import Path
 import httpx
 import pytest
 from fake_api import FakeApi, recorded
+from fake_lab import POLICY_FILE, LabApi
 
 from s4t_agent import cli
 from s4t_agent.cli import main
+from s4t_agent.policy import OperationStore
 
 NAMES = ("S4T_API_URL", "OS_AUTH_URL", "OS_USERNAME", "OS_PASSWORD", "OS_PROJECT_NAME")
 
@@ -22,6 +24,7 @@ def no_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 def use(api: FakeApi, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in NAMES:
         monkeypatch.setenv(name, "http://lab.test/v3" if name.endswith("URL") else "x")
+    monkeypatch.setenv("S4T_POLICY_FILE", str(POLICY_FILE))
     monkeypatch.setattr(cli, "IotronicClient", lambda _: api.client())
 
 
@@ -64,30 +67,81 @@ def test_missing_settings_are_named_without_values(monkeypatch: pytest.MonkeyPat
     assert "not-a-secret-url" not in message
 
 
-def test_fleet_run_shows_a_partial_result(
+def type_in(answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda _: answer)
+
+
+CALL = ["fleets", "run", "fleet-a", "call", "echo", "message=ciao", "times=2"]
+
+
+def test_fleet_run_asks_first_and_shows_the_result(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    api = FakeApi(
-        recorded("list_fleets"),
-        recorded("list_fleet_boards_by_id"),
-        httpx.Response(200, json={"requests": []}),
-        httpx.Response(200, json="21 degrees\n\x1b[2J"),
-        recorded("board_offline"),
-    )
+    api = LabApi()
+    api.write_answer = httpx.Response(200, json="21 degrees\n\x1b[2J")
     use(api, monkeypatch)
+    type_in("yes", monkeypatch)
     with pytest.raises(SystemExit) as stopped:
-        main(["fleets", "run", "fleet-a", "call", "echo", "message=ciao", "times=2"])
-    assert stopped.value.code == 1
+        main(CALL)
+    assert stopped.value.code == 0
     out = capsys.readouterr().out
-    assert "partial. 1 of 2 boards succeeded" in out
-    assert "Offline, nothing sent: board-a" in out
+    assert 'Parameters: {"message": "ciao", "times": 2}' in out
+    assert "complete. 2 of 2 boards succeeded" in out
     assert "\x1b" not in out
-    body = json.loads(api.requests[-1].content)
-    assert body["parameters"] == {"message": "ciao", "times": 2}
+    assert json.loads(api.writes[0].content)["parameters"] == {"message": "ciao", "times": 2}
 
 
-@pytest.mark.parametrize("extra", ["message", "=x", "--board-seconds=0", "--total-seconds=nan"])
+@pytest.mark.parametrize("answer", ["no", "", "y"])
+def test_anything_but_yes_rejects(
+    answer: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = LabApi()
+    use(api, monkeypatch)
+    type_in(answer, monkeypatch)
+    main(CALL)
+    assert "Rejected. Nothing was sent." in capsys.readouterr().out
+    assert api.writes == []
+
+
+def test_a_program_can_not_approve(monkeypatch: pytest.MonkeyPatch) -> None:
+    api = LabApi()
+    use(api, monkeypatch)
+    main(["fleets", "propose", *CALL[2:]])
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda _: "yes")
+    [operation] = OperationStore(Path(".s4t")).list()
+    for command in (CALL, ["approve", operation.plan.id]):
+        with pytest.raises(SystemExit) as stopped:
+            main(command)
+        assert "Only a human" in str(stopped.value.code)
+    assert api.writes == []
+
+
+def test_propose_approve_and_run_as_separate_commands(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = LabApi()
+    use(api, monkeypatch)
+    main(["fleets", "propose", "fleet-a", "remove", "echo"])
+    assert "WARNING: this removes" in capsys.readouterr().out
+    [operation] = OperationStore(Path(".s4t")).list()
+    type_in("yes", monkeypatch)
+    main(["approve", operation.plan.id])
+    assert api.writes == []
+    with pytest.raises(SystemExit) as stopped:
+        main(["run", operation.plan.id])
+    assert stopped.value.code == 0
+    assert [write.method for write in api.writes] == ["DELETE", "DELETE"]
+    main(["operations"])
+    assert "done" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as stopped:
+        main(["reject", operation.plan.id])
+    assert "already done" in str(stopped.value.code)
+
+
+@pytest.mark.parametrize("extra", ["message", "=x"])
 def test_fleet_run_refuses_bad_input(extra: str) -> None:
     with pytest.raises(SystemExit) as stopped:
-        main(["fleets", "run", "fleet-a", "call", "echo", extra])
+        main([*CALL, extra])
     assert stopped.value.code == 2

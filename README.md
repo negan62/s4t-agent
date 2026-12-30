@@ -3,7 +3,7 @@
 An AI agent that operates [Stack4Things](https://github.com/MDSLab) IoT boards from
 plain-language goals, with human approval for every change.
 
-Status: early development. The IoTronic client and fleet operations work. The agent itself comes later.
+Status: early development. The IoTronic client, fleet operations and approvals work. The agent itself comes later.
 
 ## Try it
 
@@ -15,6 +15,19 @@ uv run s4t fleets list
 uv run s4t fleets run fleet-a inject echo
 uv run s4t fleets run fleet-a call echo message=ciao
 ```
+
+Every change needs your approval. `fleets run` asks you directly. You can also decide later, in another
+terminal, and that is how the agent will work:
+
+```bash
+uv run s4t fleets propose fleet-b inject echo
+uv run s4t operations
+uv run s4t approve <ID>
+uv run s4t run <ID>
+```
+
+`policy.toml` limits the plugins, the fleets and the number of boards. `.s4t/audit.jsonl` records every
+proposal, decision and result.
 
 Every board gets one result: succeeded, failed, offline, unknown or not_attempted. "Unknown" means
 that the board may have run the operation, so it is never repeated automatically.
