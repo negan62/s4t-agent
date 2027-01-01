@@ -7,6 +7,7 @@ from fake_api import FakeApi, recorded
 from fake_lab import POLICY_FILE, LabApi
 
 from s4t_agent import cli
+from s4t_agent.agent import LLMError, Message, Reply, ScriptedLLM, ToolCall
 from s4t_agent.cli import main
 from s4t_agent.policy import OperationStore
 
@@ -145,3 +146,32 @@ def test_fleet_run_refuses_bad_input(extra: str) -> None:
     with pytest.raises(SystemExit) as stopped:
         main([*CALL, extra])
     assert stopped.value.code == 2
+
+
+def test_agent(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    api = LabApi()
+    use(api, monkeypatch)
+    type_in("yes", monkeypatch)
+    wanted = {"plugin": "echo", "boards": ["board-a1"], "parameters": {"message": "ciao"}}
+    call = ToolCall(name="call_plugin", arguments=wanted)
+    llm = ScriptedLLM(
+        Reply(Message(role="assistant", tool_calls=[call])),
+        Reply(Message(role="assistant", text="Done\x1b[2J")),
+    )
+    monkeypatch.setattr(cli, "OllamaLLM", lambda _: llm)
+    main(["agent", "say ciao on board-a1"])
+    out = capsys.readouterr().out
+    assert "The agent asks for your approval" in out
+    assert "agent:" in out
+    assert "1 of 1 boards succeeded" in out
+    assert "\x1b" not in out
+    assert len(api.writes) == 1
+
+
+def test_agent_without_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    use(LabApi(), monkeypatch)
+    type_in("yes", monkeypatch)
+    monkeypatch.setattr(cli, "OllamaLLM", lambda _: ScriptedLLM(LLMError("Start Ollama")))
+    with pytest.raises(SystemExit) as stopped:
+        main(["agent", "hello"])
+    assert stopped.value.code == "LLMError: Start Ollama"

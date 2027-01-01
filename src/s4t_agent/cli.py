@@ -11,6 +11,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from s4t_agent.agent import Agent, LLMError, OllamaLLM, Trace, report
+from s4t_agent.agent.report import result_text
 from s4t_agent.config import Settings
 from s4t_agent.fleet import FleetResult, FleetStatus
 from s4t_agent.iotronic import IotronicClient
@@ -19,6 +21,9 @@ from s4t_agent.iotronic.models import Action
 from s4t_agent.policy import AuditLog, Gate, OperationStore, Plan, Policy, Refused
 from s4t_agent.policy.approval import ApprovalDesk
 from s4t_agent.policy.gate import utc_now
+from s4t_agent.text import clean, table
+from s4t_agent.tools import Toolbox
+from s4t_agent.tools.toolbox import describe_result
 
 ACTIONS = {action.name.lower(): action for action in Action}
 
@@ -37,7 +42,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         sys.exit(f"Missing or invalid settings: {names}. Copy .env.example to .env first.")
     try:
         options.command(settings, options)
-    except (IotronicError, Refused) as error:
+    except (IotronicError, Refused, LLMError) as error:
         sys.exit(f"{type(error).__name__}: {error}")
     except KeyboardInterrupt:
         sys.exit("Interrupted. If an operation was running, its results are unknown.")
@@ -64,6 +69,10 @@ def _parser() -> argparse.ArgumentParser:
         fleet.add_argument("plugin_action", choices=ACTIONS)
         fleet.add_argument("plugin")
         fleet.add_argument("parameters", nargs="*", type=_parameter, metavar="name=value")
+
+    agent = topics.add_parser("agent", help="give the agent a goal in your own words")
+    agent.set_defaults(command=_agent)
+    agent.add_argument("goal")
 
     topics.add_parser("operations", help="list proposed operations").set_defaults(
         command=_list_operations
@@ -99,7 +108,7 @@ def _list_boards(settings: Settings, _: argparse.Namespace) -> None:
             boards = await client.list_boards()
         return sorted((b.name, b.status, fleets.get(b.fleet or "", "-"), b.uuid) for b in boards)
 
-    print(_table([("NAME", "STATUS", "FLEET", "ID"), *asyncio.run(read())]))
+    print(table(("NAME", "STATUS", "FLEET", "ID"), asyncio.run(read())))
 
 
 def _list_fleets(settings: Settings, _: argparse.Namespace) -> None:
@@ -107,7 +116,7 @@ def _list_fleets(settings: Settings, _: argparse.Namespace) -> None:
         async with IotronicClient(settings) as client:
             return sorted((fleet.name, fleet.uuid) for fleet in await client.list_fleets())
 
-    print(_table([("NAME", "ID"), *asyncio.run(read())]))
+    print(table(("NAME", "ID"), asyncio.run(read())))
 
 
 def _list_operations(settings: Settings, _: argparse.Namespace) -> None:
@@ -123,7 +132,7 @@ def _list_operations(settings: Settings, _: argparse.Namespace) -> None:
         )
         for one in OperationStore(settings.state_folder).list()
     ]
-    print(_table([("ID", "STATE", "EXPIRES", "ASKED BY", "OPERATION", "BOARDS"), *rows]))
+    print(table(("ID", "STATE", "EXPIRES", "ASKED BY", "OPERATION", "BOARDS"), rows))
 
 
 # Writes
@@ -180,16 +189,7 @@ def _run(settings: Settings, operation_id: str) -> None:
             return await _gate(settings, client).run(operation_id)
 
     result = asyncio.run(run())
-    rows = [
-        (
-            r.board,
-            r.outcome.value,
-            f"{r.seconds:.1f}",
-            " | ".join(filter(None, (r.output, r.reason))),
-        )
-        for r in result.results
-    ]
-    print(f"{_table([('BOARD', 'RESULT', 'SECONDS', 'DETAILS'), *rows])}\n\n{result.summary()}")
+    print(result_text(describe_result(result)))
     sys.exit(0 if result.status is FleetStatus.COMPLETE else 1)
 
 
@@ -203,19 +203,49 @@ async def _propose(settings: Settings, options: argparse.Namespace) -> Plan:
         )
 
 
-def _gate(settings: Settings, client: IotronicClient) -> Gate:
+def _gate(settings: Settings, client: IotronicClient, asker: str = "cli") -> Gate:
     return Gate(
         client,
         Policy.load(settings.policy_file),
         OperationStore(settings.state_folder),
         AuditLog(settings.state_folder),
-        requested_by=f"cli:{getpass.getuser()}",
+        requested_by=f"{asker}:{getpass.getuser()}",
     )
 
 
 def _desk(settings: Settings) -> ApprovalDesk:
     folder = settings.state_folder
     return ApprovalDesk(OperationStore(folder), AuditLog(folder), human=getpass.getuser())
+
+
+# The agent
+
+
+def _agent(settings: Settings, options: argparse.Namespace) -> None:
+    _need_terminal()
+
+    async def ask(operation_id: str) -> bool:
+        print("\nThe agent asks for your approval:")
+        approved = _ask_human(settings, operation_id)
+        if approved:
+            print("Working...")
+        return approved
+
+    async def work() -> str:
+        llm = OllamaLLM(settings)
+        trace = Trace(settings.state_folder / "traces")
+        try:
+            async with IotronicClient(settings) as client:
+                tools = Toolbox(client, _gate(settings, client, "agent"))
+                agent = Agent(llm, tools, ask, trace, show=lambda text: print("  " + clean(text)))
+                run = await agent.run(options.goal)
+        finally:
+            await llm.close()
+        cost = f"{run.steps} steps, {run.input_tokens + run.output_tokens} tokens, {run.seconds} s"
+        return f"\n{report(run)}\n\n{llm.name}: {cost}. Trace: {trace.path}"
+
+    print(f"{settings.llm_model} is thinking. The first answer can take a few minutes.")
+    print(asyncio.run(work()))
 
 
 # Texts
@@ -231,19 +261,7 @@ def _plan_text(plan: Plan) -> str:
         ("Asked by", plan.requested_by),
         ("Expires", f"{plan.expires_at.astimezone():%Y-%m-%d %H:%M}"),
     ]
-    text = "\n".join(f"{name + ':':12}{_clean(value)}" for name, value in lines)
+    text = "\n".join(f"{name + ':':12}{clean(value)}" for name, value in lines)
     if plan.destructive:
         return f"WARNING: this removes the plugin from the boards, even if it is running.\n{text}"
     return text
-
-
-def _clean(text: str) -> str:
-    """Boards and models write some texts. Control characters could fake what you see."""
-    return "".join(letter if letter.isprintable() else " " for letter in text)
-
-
-def _table(rows: list[tuple[str, ...]]) -> str:
-    clean = [[_clean(cell) for cell in row] for row in rows]
-    widths = [max(map(len, column)) for column in zip(*clean, strict=True)]
-    lines = ("  ".join(map(str.ljust, row, widths)).rstrip() for row in clean)
-    return "\n".join(lines)

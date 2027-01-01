@@ -5,7 +5,15 @@ from collections.abc import Collection
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeFloat,
+    PositiveFloat,
+    PositiveInt,
+    ValidationError,
+)
 
 from s4t_agent.fleet import Limits
 
@@ -56,6 +64,7 @@ class Policy(BaseModel):
     allowed_fleets: frozenset[str]
     max_boards: PositiveInt
     approval_minutes: PositiveFloat = Field(le=1440)
+    follow_up_seconds: NonNegativeFloat = 10
     limits: RunLimits = RunLimits()
 
     @classmethod

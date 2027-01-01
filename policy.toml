@@ -5,6 +5,7 @@ allowed_plugins = ["echo", "slow-echo", "heartbeat"]
 allowed_fleets = ["fleet-a", "fleet-b"]
 max_boards = 4          # per operation
 approval_minutes = 15   # then an operation expires, approved or not
+follow_up_seconds = 10  # how long to look for proof about unknown results
 
 [limits]
 concurrency = 10        # boards at the same time

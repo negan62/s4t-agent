@@ -3,7 +3,7 @@
 An AI agent that operates [Stack4Things](https://github.com/MDSLab) IoT boards from
 plain-language goals, with human approval for every change.
 
-Status: early development. The IoTronic client, fleet operations and approvals work. The agent itself comes later.
+Status: early development. The agent works with a model on your own computer.
 
 ## Try it
 
@@ -16,8 +16,16 @@ uv run s4t fleets run fleet-a inject echo
 uv run s4t fleets run fleet-a call echo message=ciao
 ```
 
+Give the agent a goal in your own words. It needs [Ollama](https://ollama.com/download) and about 7 GB
+for the model:
+
+```bash
+ollama pull qwen3.5:9b
+uv run s4t agent "Tell me which boards are offline and restart the heartbeat plugin on the others"
+```
+
 Every change needs your approval. `fleets run` asks you directly. You can also decide later, in another
-terminal, and that is how the agent will work:
+terminal, as an MCP client will do:
 
 ```bash
 uv run s4t fleets propose fleet-b inject echo

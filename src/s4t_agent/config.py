@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     # The approvals and the audit log
     state_folder: Path = Field(Path(".s4t"), validation_alias="S4T_STATE_FOLDER")
 
+    # The language model runs on this computer, in Ollama.
+    ollama_url: AnyHttpUrl = Field(
+        AnyHttpUrl("http://127.0.0.1:11434"), validation_alias="OLLAMA_URL"
+    )
+    llm_model: str = Field("qwen3.5:9b", validation_alias="LLM_MODEL", min_length=1)
+    llm_context: int = Field(16384, validation_alias="LLM_CONTEXT", ge=4096)  # tokens
+    # Thinking takes extra time, which is long on a laptop.
+    llm_think: bool = Field(False, validation_alias="LLM_THINK")
+
     connect_timeout: PositiveFloat = Field(5, validation_alias="S4T_CONNECT_TIMEOUT")
     read_timeout: PositiveFloat = Field(30, validation_alias="S4T_READ_TIMEOUT")
     # IoTronic itself waits up to 120 seconds for a board.

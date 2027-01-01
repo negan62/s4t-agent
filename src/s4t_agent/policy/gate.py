@@ -107,6 +107,7 @@ class Gate:
                 plan.plugin,
                 plan.parameters,
                 self._policy.limits.for_executor(),
+                follow_up_seconds=self._policy.follow_up_seconds,
             )
         except BaseException as error:
             # The state stays "running", so nobody can run it again.

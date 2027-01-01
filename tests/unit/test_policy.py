@@ -182,7 +182,7 @@ async def test_nothing_runs_if_the_audit_log_fails(
 async def test_an_interrupted_run_can_not_run_again(
     lab: Lab, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def endless(*_: Any) -> None:
+    async def endless(*_: Any, **__: Any) -> None:
         await asyncio.Event().wait()
 
     plan = await lab.approved()
